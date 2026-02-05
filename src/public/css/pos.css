@@ -1,0 +1,72 @@
+:root {
+    --accent: #6366f1;
+    --success: #10b981;
+    --dark: #07090d;
+    --glass: rgba(255, 255, 255, 0.03);
+    --border: rgba(255, 255, 255, 0.08);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+    margin: 0; font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--dark); color: #fff; height: 100vh; overflow: hidden;
+}
+
+.luxury-pos-container { display: grid; grid-template-columns: 1fr 420px; height: 100vh; }
+
+/* SOL PANEL */
+.main-cart { padding: 30px; display: flex; flex-direction: column; background: radial-gradient(circle at top left, #161b22, #07090d); }
+.cart-header-lux { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+.brand h2 { font-weight: 800; margin: 0; letter-spacing: -1px; }
+.brand h2 span { color: var(--accent); }
+.btn-reset-lux { background: rgba(244, 63, 94, 0.1); border: none; color: #f43f5e; padding: 10px 15px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+
+.pro-scroll-area { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; align-content: start; padding-bottom: 20px; }
+.lux-card { background: var(--glass); border: 1px solid var(--border); padding: 20px; border-radius: 20px; backdrop-filter: blur(10px); display: flex; justify-content: space-between; align-items: center; }
+
+/* SAĞ PANEL */
+.control-center { padding: 30px; background: rgba(0,0,0,0.3); border-left: 1px solid var(--border); display: flex; flex-direction: column; }
+.glass { background: var(--glass); backdrop-filter: blur(25px); border: 1px solid var(--border); border-radius: 30px; padding: 25px; }
+
+input { width: 100%; background: rgba(255,255,255,0.05); border: 2px solid var(--border); border-radius: 15px; padding: 15px; color: #fff; font-size: 1rem; outline: none; margin-top: 5px; }
+input:focus { border-color: var(--accent); background: rgba(255,255,255,0.1); }
+
+/* Miktar Kontrolleri */
+.qty-stepper-lux { display: flex; gap: 10px; margin: 10px 0; }
+.qty-stepper-lux button { flex: 1; height: 55px; border-radius: 15px; border: none; background: var(--accent); color: #fff; font-size: 1.5rem; cursor: pointer; transition: 0.2s; }
+.qty-stepper-lux button:active { transform: scale(0.95); }
+
+.quick-chips { display: flex; gap: 8px; margin-top: 10px; }
+.quick-chips button { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--glass); color: #fff; cursor: pointer; font-weight: 700; transition: 0.2s; }
+.quick-chips button:hover { background: rgba(255,255,255,0.1); }
+
+.checkout-card-lux { margin-top: auto; padding: 30px; background: linear-gradient(135deg, var(--accent), #4338ca); border-radius: 35px; text-align: center; box-shadow: 0 15px 35px rgba(99, 102, 241, 0.3); }
+.total-section h1 { font-size: 2.8rem; margin: 5px 0; font-weight: 800; letter-spacing: -1px; }
+.btn-main-pay { width: 100%; padding: 22px; border-radius: 18px; border: none; background: #fff; color: var(--accent); font-weight: 800; font-size: 1.2rem; cursor: pointer; margin-top: 15px; transition: 0.2s; }
+.btn-main-pay:active { transform: scale(0.98); }
+
+/* ÖDEME MODALI */
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 20px; backdrop-filter: blur(5px); }
+.modal-overlay.active { display: flex; }
+.modal-card { width: 100%; max-width: 450px; padding: 40px; border-radius: 40px; text-align: center; }
+.payment-total-badge { font-size: 3.5rem; font-weight: 800; color: var(--accent); margin-bottom: 30px; }
+.method-selector { display: flex; gap: 15px; margin-bottom: 25px; }
+.m-btn { flex: 1; padding: 20px; border-radius: 18px; border: 2px solid var(--border); background: transparent; color: #fff; font-weight: 700; cursor: pointer; transition: 0.3s; }
+.m-btn.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2); }
+
+.cash-calc-box { background: rgba(255,255,255,0.05); padding: 25px; border-radius: 25px; margin-bottom: 25px; }
+.calc-result { display: flex; justify-content: space-between; margin-top: 20px; font-size: 1.2rem; }
+.calc-result strong { color: var(--success); }
+.btn-finalize { width: 100%; padding: 22px; border-radius: 18px; border: none; background: var(--success); color: #fff; font-weight: 800; font-size: 1.2rem; cursor: pointer; transition: 0.2s; }
+
+/* MOBİL GÜNCELLEME (Bug Fix) */
+@media (max-width: 1000px) {
+    .luxury-pos-container { grid-template-columns: 1fr; }
+    .main-cart { height: calc(100vh - 430px); padding: 20px; }
+    .pro-scroll-area { height: 100%; }
+    .control-center { position: fixed; bottom: 0; left: 0; width: 100%; padding: 20px; background: #0a0c10; border-top: 1px solid var(--border); border-radius: 35px 35px 0 0; z-index: 100; }
+    .checkout-card-lux { padding: 20px; }
+    .total-section h1 { font-size: 2rem; }
+    .qty-stepper-lux button { height: 45px; }
+}

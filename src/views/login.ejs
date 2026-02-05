@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giriş | Market Sistemi</title>
+    <link rel="stylesheet" href="/css/login.css">
+</head>
+<body>
+    <script>
+        if (localStorage.getItem('token')) {
+            const role = localStorage.getItem('role');
+            window.location.href = '/dashboard';
+        }
+    </script>
+    <div class="login-card">
+        <h1>Hoş Geldiniz</h1>
+        <p>Lütfen market hesabınıza giriş yapın</p>
+        
+        <form id="loginForm">
+            <div class="form-group">
+                <label>E-posta Adresi</label>
+                <input type="email" id="email" required placeholder="ornek@market.com">
+            </div>
+            <div class="form-group">
+                <label>Şifre</label>
+                <input type="password" id="password" required placeholder="••••••••">
+            </div>
+            <button type="submit" class="login-btn">Giriş Yap</button>
+        </form>
+        <div id="error-msg"></div>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const errorMsg = document.getElementById('error-msg');
+
+        loginForm.onsubmit = async (e) => {
+            e.preventDefault();
+            errorMsg.style.display = 'none';
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('role', data.user.role);
+                    localStorage.setItem('userName', data.user.name);
+
+                    if (data.user.role === 'OWNER') {
+                        window.location.href = '/dashboard';
+                    } else {
+                        window.location.href = '/pos';
+                    }
+                } else {
+                    errorMsg.innerText = data.message || 'Giriş yapılamadı.';
+                    errorMsg.style.display = 'block';
+                }
+            } catch (err) {
+                errorMsg.innerText = 'Sunucuyla bağlantı kurulamadı.';
+                errorMsg.style.display = 'block';
+            }
+        };
+    </script>
+</body>
+</html>

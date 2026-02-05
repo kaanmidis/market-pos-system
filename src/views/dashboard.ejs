@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite ERP | Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 1.2rem 2rem;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .brand span {
+            color: #a78bfa;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .welcome {
+            margin-bottom: 2.5rem;
+        }
+
+        .welcome h1 {
+            font-size: 2.1rem;
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+        }
+
+        .welcome .role-badge {
+            display: inline-block;
+            background: rgba(167,139,250,0.15);
+            color: #c4b5fd;
+            padding: 0.35rem 0.9rem;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .grid-menu {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .big-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 2.2rem 1.8rem;
+            text-align: center;
+            transition: all 0.22s ease;
+            cursor: pointer;
+            user-select: none;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .big-card:hover {
+            transform: translateY(-6px);
+            background: rgba(45, 55, 75, 0.8);
+            border-color: rgba(167,139,250,0.3);
+            box-shadow: 0 20px 40px -12px rgba(0,0,0,0.5);
+        }
+
+        .big-card:active {
+            transform: scale(0.97);
+        }
+
+        .big-card .icon {
+            font-size: 3.8rem;
+            margin-bottom: 1.1rem;
+            display: block;
+        }
+
+        .big-card .title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+        }
+
+        .big-card .desc {
+            font-size: 0.95rem;
+            opacity: 0.7;
+        }
+
+        .logout-btn {
+            background: rgba(255,255,255,0.08);
+            color: #fda4af;
+            border: 1px solid rgba(253,164,175,0.3);
+            padding: 0.6rem 1.3rem;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .logout-btn:hover {
+            background: rgba(253,164,175,0.15);
+        }
+
+        @media (max-width: 640px) {
+            .main-content {
+                padding: 1.2rem;
+            }
+
+            header {
+                padding: 1rem 1.2rem;
+            }
+
+            .welcome h1 {
+                font-size: 1.7rem;
+            }
+
+            .big-card {
+                padding: 1.8rem 1.2rem;
+            }
+
+            .big-card .icon {
+                font-size: 3.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">Kaan<span>MARKET</span></div>
+        <button class="logout-btn" onclick="logout()">Güvenli Çıkış</button>
+    </header>
+
+    <div class="main-content">
+
+        <div class="welcome">
+            <h1>Hoş geldin, <span id="user-name">...</span></h1>
+            <span class="role-badge" id="user-role"></span>
+        </div>
+
+        <div class="grid-menu">
+            <a href="/reports" class="big-card">
+                <div class="icon">📊</div>
+                <div class="title">Genel Bakış</div>
+                <div class="desc">Raporlar & analizler</div>
+            </a>
+            <a href="/pos" class="big-card">
+                <div class="icon">🛒</div>
+                <div class="title">POS Ekranı</div>
+                <div class="desc">Satış işlemi başlat</div>
+            </a>
+            <a href="/inventory" class="big-card">
+                <div class="icon">📦</div>
+                <div class="title">Stok Yönetimi</div>
+                <div class="desc">Ürünler & stok takibi</div>
+            </a>
+        </div>
+
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role') || 'Kullanıcı';
+
+        if (!token) {
+            window.location.href = '/login';
+        }
+
+        function init() {
+            document.getElementById('user-name').innerText = 'Kaan';
+            document.getElementById('user-role').innerText = role.toUpperCase();
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/login';
+        }
+
+        init();
+    </script>
+</body>
+</html>

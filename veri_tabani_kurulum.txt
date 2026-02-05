@@ -1,0 +1,82 @@
+DROP TABLE IF EXISTS purchase_history CASCADE;
+DROP TABLE IF EXISTS sale_items CASCADE;
+DROP TABLE IF EXISTS sales CASCADE;
+DROP TABLE IF EXISTS products CASCADE;
+DROP TABLE IF EXISTS users CASCADE;
+DROP TABLE IF EXISTS companies CASCADE;
+
+CREATE TABLE companies (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    address TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    owner_id INTEGER -- Bu mağazanın sahibi kim? (users tablosuna bağlanacak)
+);
+
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL, -- Hashlenmiş şifre
+    role VARCHAR(20) NOT NULL DEFAULT 'CASHIER', -- 'OWNER' veya 'CASHIER'
+    company_id INTEGER REFERENCES companies(id) ON DELETE SET NULL, -- Hangi mağazada çalışıyor?
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE companies ADD CONSTRAINT fk_company_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE SET NULL;
+
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    company_id INTEGER REFERENCES companies(id) ON DELETE CASCADE, -- Hangi mağazanın ürünü?
+    barcode VARCHAR(50) NOT NULL,
+    name VARCHAR(200) NOT NULL,
+    description TEXT,
+    price NUMERIC(10, 2) NOT NULL DEFAULT 0, -- Satış Fiyatı
+    purchase_price NUMERIC(10, 2) DEFAULT 0, -- Alış Fiyatı (Maliyet)
+    stock INTEGER NOT NULL DEFAULT 0, -- Mevcut Stok
+    min_stock INTEGER DEFAULT 5, -- Kritik stok uyarısı için sınır
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX idx_barcode_company ON products(barcode, company_id);
+
+CREATE TABLE sales (
+    id SERIAL PRIMARY KEY,
+    company_id INTEGER REFERENCES companies(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL, -- Satışı yapan kasiyer
+    total NUMERIC(10, 2) NOT NULL,
+    payment_method VARCHAR(20) DEFAULT 'CASH', -- 'CASH' veya 'CARD'
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE sale_items (
+    id SERIAL PRIMARY KEY,
+    sale_id INTEGER REFERENCES sales(id) ON DELETE CASCADE,
+    product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+    quantity INTEGER NOT NULL,
+    price NUMERIC(10, 2) NOT NULL, -- Satıldığı andaki fiyatı (Fiyat değişse bile bu değişmez)
+    subtotal NUMERIC(10, 2) NOT NULL
+);
+CREATE TABLE purchase_history (
+    id SERIAL PRIMARY KEY,
+    company_id INTEGER REFERENCES companies(id) ON DELETE CASCADE,
+    product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
+    quantity INTEGER NOT NULL, -- Kaç adet eklendi?
+    total_cost NUMERIC(10, 2) NOT NULL, -- Toplam kaç para ödendi?
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ---------------------------------------------------------
+-- ÖRNEK VERİLER (Sistem boş açılmasın diye)
+-- ---------------------------------------------------------
+
+INSERT INTO companies (name, address) VALUES ('Gazipaşa Merkez Market', 'Antalya/Gazipaşa');
+
+INSERT INTO users (name, email, password, role, company_id) 
+VALUES ('Kaan Mıdış', 'kaan@market.com', 'kaan1', 'OWNER', 1);
+UPDATE companies SET owner_id = 1 WHERE id = 1;
+
+INSERT INTO products (company_id, barcode, name, price, purchase_price, stock, min_stock) VALUES
+(1, '869001', 'Erikli Su 1.5L', 15.00, 8.50, 100, 10),
+(1, '869002', 'Ülker Çikolatalı Gofret', 12.50, 7.00, 50, 20),
+(1, '869003', 'Coca Cola 2.5L', 45.00, 32.00, 24, 5);

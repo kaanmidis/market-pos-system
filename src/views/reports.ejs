@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite ERP | Detaylı Raporlar</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #07090d; --card: #11141b; --border: #232730;
+            --accent: #6366f1; --success: #10b981; --text: #fff; --text-muted: #94a3b8;
+        }
+        body { background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .back-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 10px 20px; border-radius: 12px; cursor: pointer; text-decoration: none; }
+        
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .card { background: var(--card); border: 1px solid var(--border); padding: 25px; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        .card h3 { margin: 0; font-size: 2rem; font-weight: 800; }
+        .card p { margin: 0 0 10px 0; color: var(--text-muted); font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .trend-up { color: var(--success); font-size: 0.8rem; display: flex; align-items: center; gap: 5px; margin-top: 5px; }
+        .charts-wrapper { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 30px; }
+        .chart-container { background: var(--card); border: 1px solid var(--border); padding: 20px; border-radius: 20px; height: 400px; position: relative; }
+        
+        .top-products { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; }
+        .product-row { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid var(--border); }
+        .product-row:last-child { border-bottom: none; }
+        .rank { background: var(--accent); color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold; margin-right: 10px; }
+
+        @media (max-width: 900px) {
+            .charts-wrapper { grid-template-columns: 1fr; }
+            .chart-container { height: 300px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <h1 style="margin:0">Mağaza Raporları</h1>
+            <p style="margin:5px 0 0 0; color:var(--text-muted)">Bugünün performans analizi</p>
+        </div>
+        <a href="/dashboard" class="back-btn">⬅ Dashboard</a>
+    </div>
+
+    <div class="summary-grid">
+        <div class="card">
+            <p>Bugünkü Ciro</p>
+            <h3 id="total-revenue">Loading...</h3>
+            <div class="trend-up">💵 Kasa Girişi</div>
+        </div>
+        <div class="card">
+            <p>Net Kâr (Tahmini)</p>
+            <h3 id="net-profit" style="color: var(--success)">Loading...</h3>
+            <div class="trend-up">📈 Satış - Maliyet</div>
+        </div>
+        <div class="card">
+            <p>Toplam Satış</p>
+            <h3 id="sales-count">Loading...</h3>
+            <div class="trend-up">🧾 Kesilen Fiş</div>
+        </div>
+        <div class="card">
+            <p>Ortalama Sepet</p>
+            <h3 id="avg-basket">Loading...</h3>
+            <div class="trend-up">🛒 Ciro / Fiş</div>
+        </div>
+    </div>
+
+    <div class="charts-wrapper">
+        <div class="chart-container">
+            <p style="margin-bottom:15px; font-weight:700">Son 7 Günlük Satış Trendi</p>
+            <canvas id="salesChart"></canvas>
+        </div>
+        <div class="chart-container">
+            <p style="margin-bottom:15px; font-weight:700">Ödeme Dağılımı</p>
+            <canvas id="paymentChart"></canvas>
+        </div>
+    </div>
+
+    <div class="top-products">
+        <h3 style="margin-top:0">🔥 En Çok Satan 5 Ürün</h3>
+        <div id="top-products-list">
+            </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if(!token) window.location.href = '/login';
+
+        async function initReports() {
+            try {
+                const res = await fetch('/api/reports/dashboard-analytics', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                document.getElementById('total-revenue').innerText = parseFloat(data.summary.total_revenue).toFixed(2) + ' ₺';
+                document.getElementById('net-profit').innerText = parseFloat(data.summary.net_profit).toFixed(2) + ' ₺';
+                document.getElementById('sales-count').innerText = data.summary.total_sales;
+                
+                const avg = data.summary.total_sales > 0 
+                    ? (data.summary.total_revenue / data.summary.total_sales).toFixed(2) 
+                    : "0.00";
+                document.getElementById('avg-basket').innerText = avg + ' ₺';
+
+                const ctxSales = document.getElementById('salesChart').getContext('2d');
+                new Chart(ctxSales, {
+                    type: 'line',
+                    data: {
+                        labels: data.chart.map(d => d.day),
+                        datasets: [{
+                            label: 'Günlük Ciro (₺)',
+                            data: data.chart.map(d => d.daily_total),
+                            borderColor: '#6366f1',
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { grid: { color: '#232730' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+
+                const cashCount = data.payment.find(p => p.payment_method === 'CASH')?.count || 0;
+                const cardCount = data.payment.find(p => p.payment_method === 'CARD')?.count || 0;
+                
+                const ctxPay = document.getElementById('paymentChart').getContext('2d');
+                new Chart(ctxPay, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Nakit', 'Kredi Kartı'],
+                        datasets: [{
+                            data: [cashCount, cardCount],
+                            backgroundColor: ['#10b981', '#f43f5e'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { color: '#fff' } } }
+                    }
+                });
+
+                const list = document.getElementById('top-products-list');
+                list.innerHTML = data.topProducts.map((p, index) => `
+                    <div class="product-row">
+                        <div style="display:flex; align-items:center">
+                            <span class="rank">${index + 1}</span>
+                            <span>${p.name}</span>
+                        </div>
+                        <span style="font-weight:bold; color:var(--accent)">${p.sold_count} Adet</span>
+                    </div>
+                `).join('');
+
+            } catch (err) {
+                console.error("Rapor hatası:", err);
+            }
+        }
+
+        initReports();
+    </script>
+</body>
+</html>

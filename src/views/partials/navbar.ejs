@@ -1,0 +1,36 @@
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h3>Market POS</h3>
+        <button id="close-menu" class="mobile-only">&times;</button>
+    </div>
+    <nav class="sidebar-nav">
+        <a href="/pos" class="nav-item">
+            <span class="icon">🛒</span> Satış Ekranı (POS)
+        </a>
+        <a href="/dashboard" class="nav-item owner-only">
+            <span class="icon">📊</span> Raporlar & Ciro
+        </a>
+        <a href="/products" class="nav-item owner-only">
+            <span class="icon">📦</span> Ürün Yönetimi
+        </a>
+        <a href="/low-stock" class="nav-item">
+            <span class="icon">⚠️</span> Stok Uyarıları
+        </a>
+        <div class="nav-divider"></div>
+        <a href="#" id="logout-btn" class="nav-item logout">
+            <span class="icon">🚪</span> Çıkış Yap
+        </a>
+    </nav>
+</div>
+
+<script>
+    const userRole = localStorage.getItem('role');
+    if (userRole !== 'OWNER') {
+        document.querySelectorAll('.owner-only').forEach(el => el.style.display = 'none');
+    }
+
+    document.getElementById('logout-btn').onclick = () => {
+        localStorage.clear();
+        window.location.href = '/login';
+    };
+</script>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Satış Pos</title>
+    <link rel="stylesheet" href="/css/pos.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <script>
+        const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role');
+        if (!token || (role !== 'CASHIER' && role !== 'OWNER')) window.location.href = '/login';
+
+        function notify(type, msg) {
+            Swal.fire({
+                toast: true, position: 'top-end', icon: type, title: msg,
+                showConfirmButton: false, timer: 1500, timerProgressBar: true
+            });
+        }
+    </script>
+
+    <div class="luxury-pos-container">
+        <main class="main-cart">
+            <header class="cart-header-lux">
+                <div class="brand">
+                    <div class="logo-box"></div>
+                    <h2>Satış<span>POS</span></h2>
+                </div>
+                <div class="header-tools">
+                    <span id="item-count" class="badge-lux">0 Ürün</span>
+                    <button onclick="clearCart()" class="btn-reset-lux">Sıfırla</button>
+                </div>
+            </header>
+
+            <div id="cart-list" class="pro-scroll-area">
+                <div class="empty-state-lux">🛒<p>Barkod okutun...</p></div>
+            </div>
+        </main>
+
+        <aside class="control-center">
+            <div class="action-card glass">
+                <div class="input-block">
+                    <label>Barkod Girişi</label>
+                    <input type="text" id="barcode-input" placeholder="Okutun..." autofocus autocomplete="off">
+                </div>
+
+                <div class="qty-input-block">
+                    <label>Miktar Ayarla</label>
+                    <div class="qty-stepper-lux">
+                        <button onclick="adjustManualQty(-1)" type="button">−</button>
+                        <input type="number" id="manual-qty" value="1" min="1">
+                        <button onclick="adjustManualQty(1)" type="button">+</button>
+                    </div>
+                    <div class="quick-chips">
+                        <button onclick="setManualQty(5)" type="button">5x</button>
+                        <button onclick="setManualQty(10)" type="button">10x</button>
+                        <button onclick="setManualQty(1)" type="button">1x</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="checkout-card-lux">
+                <div class="total-section">
+                    <p>GENEL TOPLAM</p>
+                    <h1 id="total-price">0.00 ₺</h1>
+                </div>
+                <button onclick="openPayment()" class="btn-main-pay">ÖDEMEYE GEÇ</button>
+            </div>
+        </aside>
+    </div>
+
+    <div id="payModal" class="modal-overlay">
+        <div class="modal-card glass">
+            <div class="modal-header">
+                <h3>Ödeme İşlemi</h3>
+                <button onclick="closePay()" class="btn-close-modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="payment-total-badge" id="modal-total-display">0.00 ₺</div>
+                <div class="method-selector">
+                    <button onclick="selectMethod('CASH')" id="btnCash" class="m-btn active">💵 NAKİT</button>
+                    <button onclick="selectMethod('CARD')" id="btnCard" class="m-btn">💳 KART</button>
+                </div>
+                <div id="cash-calculator" class="cash-calc-box">
+                    <div class="calc-field">
+                        <label>Alınan Nakit</label>
+                        <input type="number" id="received-amount" placeholder="0.00" oninput="calcChange()">
+                    </div>
+                    <div class="calc-result">
+                        <span>Para Üstü:</span>
+                        <strong id="change-text">0.00 ₺</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="finalizeSale()" class="btn-finalize">SATIŞI TAMAMLA</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cart = [];
+        let selectedMethod = 'CASH';
+        const barcodeInput = document.getElementById('barcode-input');
+
+        function adjustManualQty(val) {
+            const input = document.getElementById('manual-qty');
+            let curr = parseInt(input.value) || 1;
+            if (curr + val >= 1) input.value = curr + val;
+        }
+
+        function setManualQty(val) { document.getElementById('manual-qty').value = val; }
+
+        barcodeInput.addEventListener('keypress', async (e) => {
+            if (e.key === 'Enter') {
+                const barcode = barcodeInput.value.trim();
+                const qty = parseInt(document.getElementById('manual-qty').value) || 1;
+                if (!barcode) return;
+                try {
+                    const res = await fetch(`/api/products/barcode/${barcode}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (res.ok) {
+                        const product = await res.json();
+                        addToCart(product, qty);
+                        document.getElementById('manual-qty').value = 1;
+                    } else { notify('error', 'Ürün bulunamadı!'); }
+                } catch (err) { notify('error', 'Bağlantı hatası!'); }
+                barcodeInput.value = '';
+                barcodeInput.focus();
+            }
+        });
+
+        function addToCart(p, qty) {
+            const idx = cart.findIndex(i => i.id === p.id);
+            if (idx > -1) {
+                if (cart[idx].qty + qty > p.stock) return notify('error', 'Stok yetersiz!');
+                cart[idx].qty += qty;
+            } else {
+                if (qty > p.stock) return notify('error', 'Stok yetersiz!');
+                cart.push({ ...p, qty });
+            }
+            updateUI();
+            notify('success', `${p.name} eklendi`);
+        }
+
+        function updateUI() {
+            const list = document.getElementById('cart-list');
+            let total = 0;
+            if (cart.length === 0) {
+                list.innerHTML = '<div class="empty-state-lux">🛒<p>Barkod okutun...</p></div>';
+            } else {
+                list.innerHTML = cart.map((item, i) => {
+                    const lineTotal = item.price * item.qty;
+                    total += lineTotal;
+                    return `
+                    <div class="lux-card">
+                        <div class="info"><h4>${item.name}</h4><small>${item.price} ₺ x ${item.qty}</small></div>
+                        <div class="price"><strong>${lineTotal.toFixed(2)} ₺</strong><button onclick="removeItem(${i})" class="btn-del-mini">✕</button></div>
+                    </div>`;
+                }).join('');
+            }
+            document.getElementById('total-price').innerText = total.toFixed(2) + ' ₺';
+            document.getElementById('item-count').innerText = cart.length;
+        }
+
+        function openPayment() {
+            if (!cart.length) return notify('warning', 'Sepet boş!');
+            document.getElementById('modal-total-display').innerText = document.getElementById('total-price').innerText;
+            document.getElementById('payModal').classList.add('active');
+            setTimeout(() => document.getElementById('received-amount').focus(), 300);
+        }
+
+        function selectMethod(m) {
+            selectedMethod = m;
+            document.getElementById('btnCash').classList.toggle('active', m === 'CASH');
+            document.getElementById('btnCard').classList.toggle('active', m === 'CARD');
+            document.getElementById('cash-calculator').style.display = (m === 'CASH' ? 'block' : 'none');
+        }
+
+        function calcChange() {
+            const total = parseFloat(document.getElementById('modal-total-display').innerText);
+            const received = parseFloat(document.getElementById('received-amount').value) || 0;
+            const change = received - total;
+            document.getElementById('change-text').innerText = (change > 0 ? change.toFixed(2) : '0.00') + ' ₺';
+        }
+
+        async function finalizeSale() {
+            const res = await fetch('/api/sales', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ 
+                    items: cart.map(i => ({product_id: i.id, quantity: i.qty})), 
+                    payment_method: selectedMethod 
+                })
+            });
+            if (res.ok) {
+                notify('success', 'Satış Başarılı!');
+                cart = []; updateUI(); closePay();
+            } else { notify('error', 'İşlem başarısız!'); }
+        }
+
+        function closePay() { document.getElementById('payModal').classList.remove('active'); }
+        function removeItem(i) { cart.splice(i, 1); updateUI(); }
+        function clearCart() { cart = []; updateUI(); }
+    </script>
+</body>
+</html>
